@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bài vẽ từng bước</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Katie vẽ">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #faf7f0; font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #222; -webkit-text-size-adjust: 100%; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(250, 247, 240, 0.96); backdrop-filter: blur(6px); border-bottom: 1px solid #eadfc8; padding: 10px max(12px, env(safe-area-inset-left)) 10px; }
+  .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 1280px; margin: 0 auto; }
+  h1 { color: #e53935; margin: 0; font-size: 22px; flex: 1 1 auto; }
+  .progress { font-size: 14px; color: #555; }
+  .next { border: 0; background: #43a047; color: #fff; font-weight: 700; font-size: 14px; padding: 8px 12px; border-radius: 18px; cursor: pointer; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; max-width: 1280px; margin: 8px auto 0; }
+  input[type=search] { flex: 1 1 220px; min-width: 0; font-size: 16px; padding: 9px 12px; border: 1px solid #d6cdb8; border-radius: 20px; background: #fff; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 14px; padding: 8px 12px; border-radius: 18px; border: 1px solid #d6cdb8; background: #fff; color: #333; cursor: pointer; }
+  .chip[aria-pressed=true] { background: #1e88e5; border-color: #1e88e5; color: #fff; font-weight: 600; }
+  main { max-width: 1280px; margin: 0 auto; padding: 12px max(12px, env(safe-area-inset-left)) 24px; }
+  .count { color: #777; font-size: 14px; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+  .card { position: relative; background: #fff; border: 1px solid #e0e0e0; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; scroll-margin-top: 140px; }
+  .card.done { border-color: #a5d6a7; background: #f3fbf3; }
+  .card.is-next { border: 2px solid #43a047; box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.2); }
+  .card > a { display: block; text-decoration: none; color: inherit; }
+  .card img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; background: #fff; padding: 6px; }
+  .card.done img { opacity: 0.55; }
+  .no { position: absolute; top: 6px; left: 6px; font-size: 12px; font-weight: 700; color: #777; background: rgba(255, 255, 255, 0.9); border-radius: 10px; padding: 1px 7px; }
+  .tag-next { position: absolute; top: 6px; right: 6px; font-size: 12px; font-weight: 700; color: #fff; background: #43a047; border-radius: 10px; padding: 2px 8px; }
+  .tick { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; background: #43a047; color: #fff; font-size: 18px; font-weight: 700; display: none; align-items: center; justify-content: center; }
+  .card.done .tick { display: flex; }
+  .info { padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .name { font-weight: 700; font-size: 16px; line-height: 1.25; }
+  .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #777; }
+  .lv { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; color: #fff; }
+  .lv1 { background: #43a047; } .lv2 { background: #fb8c00; } .lv3 { background: #e53935; }
+  .actions { display: flex; gap: 6px; margin-top: auto; }
+  .actions a, .actions button { flex: 1; font-size: 13px; text-align: center; text-decoration: none; padding: 8px 4px; border-radius: 10px; border: 1px solid #ccc; background: #fff; color: #333; cursor: pointer; font-family: inherit; }
+  .actions .mark { flex: 1.4; }
+  .card.done .actions .mark { background: #43a047; border-color: #43a047; color: #fff; font-weight: 600; }
+  .empty { text-align: center; color: #777; padding: 40px 0; }
+  footer { max-width: 1280px; margin: 0 auto; padding: 0 12px 28px; color: #777; font-size: 13px; line-height: 1.6; }
+  footer a { color: #1e88e5; }
+  @media (max-width: 420px) {
+    h1 { font-size: 19px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .name { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Bài vẽ từng bước</h1>
+    <span class="progress" id="progress"></span>
+    <button class="next" id="goNext" type="button">Bài tiếp theo →</button>
+  </div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Tìm theo tên bài: mèo, ô tô, hoa…" autocomplete="off">
+    <div class="chips" id="levels">
+      <button class="chip" data-lv="0" aria-pressed="true">Tất cả</button>
+      <button class="chip" data-lv="1" aria-pressed="false">Rất dễ</button>
+      <button class="chip" data-lv="2" aria-pressed="false">Dễ</button>
+      <button class="chip" data-lv="3" aria-pressed="false">Vừa</button>
+    </div>
+  </div>
+</header>
+<main>
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>Không có bài nào khớp.</p>
+</main>
+<footer>
+  Bấm vào hình để xem từng bước. Mỗi bước luôn thấy cả hình: nét xám là nét chưa vẽ, nét đen là nét đã vẽ, nét đỏ là nét vẽ ở bước này.
+  Con vẽ xong bài nào thì bấm <b>Vẽ xong</b> để đánh dấu; lần sau bấm <b>Bài tiếp theo</b> để tới bài kế tiếp.<br>
+  <a href="tai-lieu-in.html">Tài liệu in (luyện nét, giấy khen…)</a> · <a href="ke-hoach-day-ve.html">Kế hoạch dạy vẽ 12 tuần</a><br>
+  Nguồn hình: © Easy Drawing Guides (<a href="https://easydrawingguides.com" target="_blank" rel="noopener">easydrawingguides.com</a>).
+</footer>
+<script src="bai-ve-data.js"></script>
+<script>
+const grid = document.getElementById('grid'), q = document.getElementById('q');
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+const state = JSON.parse(sessionStorage.getItem('katie-drawing:list') || '{"q":"","lv":0}');
+
+grid.innerHTML = LESSON_LIST.map((l, i) => `
+  <div class="card" id="c-${l.id}" data-id="${l.id}" data-lv="${l.level}" data-key="${fold(l.name)}">
+    <a href="xem-tung-buoc.html?b=${l.id}">
+      <img loading="lazy" src="${stepSrc(l.id, l.steps)}" alt="${l.name}">
+      <span class="no">${i + 1}</span><span class="tick">✓</span>
+      <div class="info" style="padding-bottom:0">
+        <div class="name">${l.name}</div>
+        <div class="meta"><span class="lv lv${l.level}">${LEVELS[l.level]}</span>${l.steps - 1} bước</div>
+      </div>
+    </a>
+    <div class="info">
+      <div class="actions">
+        <button class="mark" type="button"></button>
+        <a href="in-bai-ve.html?b=${l.id}">In</a>
+      </div>
+    </div>
+  </div>`).join('');
+const cards = [...grid.children];
+
+function refreshDone() {
+  const done = doneSet();
+  let next = null;
+  for (const c of cards) {
+    const d = done.has(c.dataset.id);
+    c.classList.toggle('done', d);
+    c.querySelector('.mark').textContent = d ? '✓ Đã xong' : 'Vẽ xong';
+    c.classList.remove('is-next'); c.querySelector('.tag-next')?.remove();
+    if (!d && !next && !c.hidden) next = c;
+  }
+  if (next) { next.classList.add('is-next'); next.querySelector('a').insertAdjacentHTML('beforeend', '<span class="tag-next">Tiếp theo</span>'); }
+  document.getElementById('progress').textContent = `Đã xong ${done.size}/${LESSON_LIST.length}`;
+  document.getElementById('goNext').hidden = !next;
+  return next;
+}
+
+function apply() {
+  const k = fold(state.q); let n = 0;
+  for (const c of cards) {
+    c.hidden = !((!state.lv || +c.dataset.lv === state.lv) && (!k || c.dataset.key.includes(k)));
+    if (!c.hidden) n++;
+  }
+  document.getElementById('count').textContent = `${n} bài · xếp từ dễ đến khó`;
+  document.getElementById('empty').hidden = n > 0;
+  document.querySelectorAll('#levels .chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lv === state.lv));
+  sessionStorage.setItem('katie-drawing:list', JSON.stringify(state));
+  refreshDone();
+}
+
+q.value = state.q;
+q.addEventListener('input', () => { state.q = q.value; apply(); });
+document.getElementById('levels').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  state.lv = +b.dataset.lv; apply();
+});
+grid.addEventListener('click', e => {
+  const b = e.target.closest('.mark'); if (!b) return;
+  const id = b.closest('.card').dataset.id;
+  setDone(id, !doneSet().has(id)); refreshDone();
+});
+document.getElementById('goNext').addEventListener('click', () => {
+  refreshDone()?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+// Trang xem từng bước có thể đánh dấu xong; khi quay lại (kể cả từ bộ nhớ đệm bfcache) thì cập nhật lại
+window.addEventListener('pageshow', refreshDone);
+
+// Giữ vị trí cuộn khi quay lại từ trang xem từng bước
+history.scrollRestoration = 'manual';
+const SCROLL_KEY = 'katie-drawing:scroll';
+let saveTimer;
+window.addEventListener('scroll', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => sessionStorage.setItem(SCROLL_KEY, scrollY), 100); }, { passive: true });
+window.addEventListener('pagehide', () => sessionStorage.setItem(SCROLL_KEY, scrollY));
+apply();
+const y = +sessionStorage.getItem(SCROLL_KEY) || 0;
+if (y) requestAnimationFrame(() => scrollTo(0, y));
+</script>
+</body>
+</html>

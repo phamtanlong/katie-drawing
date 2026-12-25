@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In bài vẽ</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #d9d9d9; font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #222; -webkit-text-size-adjust: 100%; }
+  .bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; background: #fff; border-bottom: 1px solid #ccc; font-size: 15px; }
+  .bar a { color: #1e88e5; text-decoration: none; }
+  .bar button { font-size: 15px; font-weight: 700; padding: 6px 18px; border-radius: 8px; border: 1px solid #ffb300; background: #ffd54f; cursor: pointer; }
+  .page { width: 210mm; height: 297mm; padding: 12mm; margin: 8mm auto; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+  .page.off { display: none; }
+  /* Màn hình hẹp (điện thoại, máy tính bảng dọc): thu nhỏ trang A4 cho vừa màn hình; khi in vẫn đúng khổ */
+  @media screen { .page { zoom: var(--z, 1); } }
+  @media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; break-after: page; } }
+  h1 { font-size: 22pt; margin: 0; color: #e53935; }
+  .meta { font-size: 11pt; color: #666; margin: 1.5mm 0 3mm; }
+  .steps { display: grid; gap: 1.5mm; }
+  .steps figure { margin: 0; position: relative; border: 0.3mm solid #ccc; border-radius: 2mm; aspect-ratio: 1; }
+  .steps img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .steps figcaption { position: absolute; top: 0.8mm; left: 0.8mm; width: 5mm; height: 5mm; border-radius: 50%; background: #ffc107; font-size: 8pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .steps .lb { position: absolute; left: 0; right: 0; bottom: 0.5mm; text-align: center; font-size: 6.5pt; color: #555; line-height: 1.1; padding: 0.3mm 1mm; background: rgba(255, 255, 255, 0.85); }
+  .draw { flex: 1; border: 0.7mm dashed #90caf9; border-radius: 4mm; margin-top: 4mm; position: relative; }
+  .draw span { position: absolute; top: 2mm; left: 3mm; color: #64b5f6; font-size: 11pt; }
+  .art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .trace img { opacity: 0.22; }
+  .src { font-size: 8pt; color: #aaa; text-align: right; margin-top: 2mm; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a id="back" href="bai-ve-tung-buoc.html">← Danh sách</a>
+  <b id="name"></b>
+  <label><input type="checkbox" data-p="draw" checked> Vẽ theo bước</label>
+  <label><input type="checkbox" data-p="trace" checked> Tô theo nét mờ</label>
+  <label><input type="checkbox" data-p="color" checked> Tô màu</label>
+  <button onclick="print()">In</button>
+  <span style="color:#777">Khổ A4, lề "Không", tỷ lệ 100%.</span>
+</div>
+<div id="pages"></div>
+<script src="bai-ve-data.js"></script>
+<script>
+const L = LESSONS[new URLSearchParams(location.search).get('b')] || LESSON_LIST[0];
+document.getElementById('back').addEventListener('click', e => {
+  if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); }
+});
+const fit = () => document.documentElement.style.setProperty('--z', Math.min(1, (innerWidth - 16) / 794));
+fit(); addEventListener('resize', fit);
+document.title = `${L.name} – In bài vẽ`;
+document.getElementById('name').textContent = L.name;
+const meta = '<div class="meta">Họa sĩ: ..................................... &nbsp;&nbsp; Ngày: ......../......../............</div>';
+const src = `<div class="src">Hình: © Easy Drawing Guides – easydrawingguides.com</div>`;
+const net = `hinh-bai-ve/${L.id}/net.png`;
+const cols = L.steps > 10 ? 10 : 5;
+document.getElementById('pages').innerHTML = `
+  <section class="page" data-p="draw">
+    <h1>Vẽ ${L.name}</h1>${meta}
+    <div class="steps" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({ length: L.steps }, (_, k) =>
+      `<figure><img src="${stepSrc(L.id, k + 1)}" alt=""><figcaption>${k + 1}</figcaption><div class="lb">${stepLabel(L.id, k + 1)}</div></figure>`).join('')}</div>
+    <div class="draw"><span>Con vẽ ở đây</span></div>${src}
+  </section>
+  <section class="page trace" data-p="trace">
+    <h1>Tô theo nét: ${L.name}</h1>${meta}
+    <div class="art"><img src="${net}" alt=""></div>${src}
+  </section>
+  <section class="page" data-p="color">
+    <h1>Tô màu: ${L.name}</h1>${meta}
+    <div class="art"><img src="${net}" alt=""></div>${src}
+  </section>`;
+document.querySelectorAll('.bar input').forEach(cb => cb.onchange = () =>
+  document.querySelector(`.page[data-p="${cb.dataset.p}"]`).classList.toggle('off', !cb.checked));
+</script>
+</body>
+</html>

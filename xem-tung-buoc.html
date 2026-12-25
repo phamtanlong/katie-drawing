@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xem từng bước</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #fff; font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #222; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; -webkit-text-size-adjust: 100%; }
+  header { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 8px max(12px, env(safe-area-inset-left)); border-bottom: 1px solid #eee; }
+  header a, header button { font-size: 15px; text-decoration: none; padding: 7px 12px; border-radius: 18px; border: 1px solid #ccc; background: #fff; color: #333; cursor: pointer; font-family: inherit; }
+  #back { border-color: transparent; color: #1e88e5; padding-left: 0; }
+  h1 { margin: 0; font-size: 20px; color: #e53935; flex: 1 1 auto; }
+  #done.on { background: #43a047; border-color: #43a047; color: #fff; font-weight: 600; }
+  .step { padding: 6px 12px 0; font-size: 18px; font-weight: 700; text-align: center; }
+  .stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px; touch-action: pan-y; }
+  .stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .nav { position: absolute; top: 50%; transform: translateY(-50%); font-size: 36px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #ddd; background: rgba(255, 255, 255, 0.9); cursor: pointer; line-height: 1; }
+  #prev { left: 8px; } #next { right: 8px; }
+  .nav:disabled { opacity: 0.2; cursor: default; }
+  .strip { display: flex; gap: 6px; padding: 8px max(12px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-bottom)); overflow-x: auto; border-top: 1px solid #eee; -webkit-overflow-scrolling: touch; }
+  .strip img { width: 64px; height: 64px; object-fit: contain; border: 2px solid #eee; border-radius: 8px; cursor: pointer; flex: none; }
+  .strip img.on { border-color: #ffb300; }
+  @media (max-width: 600px) {
+    h1 { font-size: 18px; flex-basis: 100%; order: -1; }
+    .step { font-size: 16px; }
+    .nav { width: 44px; height: 44px; font-size: 28px; }
+    .strip img { width: 52px; height: 52px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a id="back" href="bai-ve-tung-buoc.html">← Danh sách</a>
+  <h1 id="title"></h1>
+  <button id="done" type="button"></button>
+  <a id="print">In</a>
+</header>
+<div class="step" id="count"></div>
+<div class="stage" id="stage">
+  <img id="big" alt="">
+  <button class="nav" id="prev" aria-label="Bước trước">‹</button>
+  <button class="nav" id="next" aria-label="Bước sau">›</button>
+</div>
+<div class="strip" id="strip"></div>
+<script src="bai-ve-data.js"></script>
+<script>
+const L = LESSONS[new URLSearchParams(location.search).get('b')] || LESSON_LIST[0];
+document.title = `${L.name} – Xem từng bước`;
+document.getElementById('title').textContent = L.name;
+document.getElementById('print').href = `in-bai-ve.html?b=${L.id}`;
+
+// Quay lại bằng lịch sử trình duyệt để trang danh sách giữ nguyên vị trí cuộn
+const back = document.getElementById('back');
+back.addEventListener('click', e => {
+  if (document.referrer && new URL(document.referrer).pathname.endsWith('/bai-ve-tung-buoc.html') && history.length > 1) {
+    e.preventDefault(); history.back();
+  }
+});
+
+const doneBtn = document.getElementById('done');
+const showDone = () => { const d = doneSet().has(L.id); doneBtn.classList.toggle('on', d); doneBtn.textContent = d ? '✓ Đã xong' : 'Vẽ xong'; };
+doneBtn.onclick = () => { setDone(L.id, !doneSet().has(L.id)); showDone(); };
+showDone();
+
+const big = document.getElementById('big'), strip = document.getElementById('strip');
+strip.innerHTML = Array.from({ length: L.steps }, (_, k) => `<img src="${stepSrc(L.id, k + 1)}" alt="Bước ${k + 1}: ${stepLabel(L.id, k + 1)}" data-i="${k + 1}">`).join('');
+let cur = 1;
+function show(i) {
+  cur = Math.min(Math.max(i, 1), L.steps);
+  big.src = stepSrc(L.id, cur);
+  big.alt = `${L.name} – bước ${cur}: ${stepLabel(L.id, cur)}`;
+  document.getElementById('count').textContent = `Bước ${cur}/${L.steps}: ${stepLabel(L.id, cur)}`;
+  document.getElementById('prev').disabled = cur === 1;
+  document.getElementById('next').disabled = cur === L.steps;
+  strip.querySelectorAll('img').forEach(im => im.classList.toggle('on', +im.dataset.i === cur));
+  strip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+strip.onclick = e => e.target.dataset.i && show(+e.target.dataset.i);
+document.onkeydown = e => {
+  if (e.key === 'ArrowLeft') show(cur - 1);
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(cur + 1); }
+};
+// Vuốt trái/phải trên điện thoại, máy tính bảng
+let x0 = null;
+const stage = document.getElementById('stage');
+stage.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0; x0 = null;
+  if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+});
+show(1);
+</script>
+</body>
+</html>
