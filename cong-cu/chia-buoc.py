@@ -205,12 +205,27 @@ def sheet(outs, labels, path, cell=320, gap=12, cap=34, cols=5):
     C.save(path)
 
 
+def absorb_tails(own, full, steps=60):
+    """Mực không thuộc nét nào nhưng nối liền với một nét (đuôi nét bị sót) thì đi theo bước của nét đó:
+    loang dần từ các nét đã có, chỉ dọc theo mực. Mảnh mực đứng riêng vẫn để bước cuối (như cũ)."""
+    ink = full.point(lambda v: 255 if v > 90 else 0)
+    for _ in range(steps):
+        free = ImageChops.multiply(ink, own.point(lambda v: 255 if v == 0 else 0))
+        if not free.getbbox(): break
+        grown = own.filter(ImageFilter.MaxFilter(3))
+        take = ImageChops.multiply(free, grown.point(lambda v: 255 if v else 0))
+        if not take.getbbox(): break
+        own.paste(grown, mask=take)
+    return own
+
+
 def build(id_, groups):
     S_, ls, colored, comps, lb = A[id_]
     used = [tuple(k) for _, g in groups for k in g]
     missing = sorted(set(comps) - set(used)); extra = sorted(set(used) - set(comps)); dup = len(used) - len(set(used))
     full = _full(id_); size = full.size
     keys, own = owner_regions(id_)
+    own = absorb_tails(own, full)
     def region(g):
         ids = {keys.index(tuple(k)) + 1 for k in g if tuple(k) in comps}
         return own.point([255 if v in ids else 0 for v in range(256)])

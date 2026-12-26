@@ -1,3 +1,6 @@
 .DS_Store
 # Hình gốc của Easy Drawing Guides: chỉ dùng làm nguồn cho cong-cu/chia-buoc.py, không đưa lên web
 hinh-bai-ve/*/[0-9][0-9].jpg
+
+# Python
+__pycache__/
